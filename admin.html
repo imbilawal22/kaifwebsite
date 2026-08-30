@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MS Restaurant - Admin Management & Kitchen Operations</title>
+  <meta name="description" content="Admin operations panel for MS Restaurant. Manage live food orders, kitchen dispatch, menu catalog CRUD, table bookings, and Supabase backend.">
+  
+  <!-- FontAwesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body class="admin-body">
+
+  <!-- ==============================================================================
+       ADMIN AUTHENTICATION GATEWAY
+       ============================================================================== -->
+  <div class="admin-auth-overlay" id="adminAuthOverlay">
+    <div class="admin-auth-card">
+      <div class="brand-icon" style="width: 54px; height: 54px; font-size: 1.6rem;">MS</div>
+      <h2 style="font-size: 1.5rem; margin-bottom: 0.4rem; color: #fff;">Staff & Admin Gateway</h2>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.8rem;">Enter your management passcode to access kitchen & operations.</p>
+
+      <form id="adminAuthForm">
+        <div class="form-group" style="text-align: left; margin-bottom: 1.2rem;">
+          <label>Admin Passcode</label>
+          <input type="password" id="adminPasscode" class="form-control" placeholder="Enter PIN (Default: admin123)" required autofocus>
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 0.85rem;">
+          <i class="fas fa-key"></i> Unlock Dashboard
+        </button>
+      </form>
+      <div style="margin-top: 1.2rem; font-size: 0.78rem; color: var(--text-muted);">
+        Demo Passcode: <strong class="text-gold">admin123</strong> or <strong class="text-gold">ms2026</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==============================================================================
+       ADMIN SIDEBAR NAVIGATION
+       ============================================================================== -->
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="sidebar-header">
+      <div class="brand-icon" style="width: 38px; height: 38px; font-size: 1.1rem;">MS</div>
+      <div class="brand-name" style="font-size: 1.1rem;">
+        <span>MS RESTAURANT</span>
+        <span class="brand-sub">Admin Operations</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item-btn active" data-tab="dashboard">
+        <i class="fas fa-chart-pie"></i>
+        <span>Dashboard Overview</span>
+      </button>
+      <button class="nav-item-btn" data-tab="orders">
+        <i class="fas fa-bell-concierge"></i>
+        <span>Live Food Orders</span>
+      </button>
+      <button class="nav-item-btn" data-tab="menu">
+        <i class="fas fa-utensils"></i>
+        <span>Menu Catalog (CRUD)</span>
+      </button>
+      <button class="nav-item-btn" data-tab="reservations">
+        <i class="fas fa-calendar-check"></i>
+        <span>Table Bookings</span>
+      </button>
+      <button class="nav-item-btn" data-tab="reviews">
+        <i class="fas fa-star"></i>
+        <span>Diner Reviews</span>
+      </button>
+      <button class="nav-item-btn" data-tab="settings">
+        <i class="fas fa-database"></i>
+        <span>Supabase Settings</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="index.html" class="nav-item-btn" style="color: var(--text-muted);" target="_blank">
+        <i class="fas fa-external-link-alt"></i>
+        <span>View Public Website</span>
+      </a>
+      <button class="nav-item-btn" id="adminLogoutBtn" style="color: var(--ruby-red); margin-top: 0.4rem;">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Sign Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==============================================================================
+       MAIN ADMIN CONTENT AREA
+       ============================================================================== -->
+  <div class="admin-main-wrapper">
+    <!-- Topbar -->
+    <header class="admin-topbar">
+      <div class="admin-title-wrap">
+        <h2>Restaurant Operations & Analytics</h2>
+      </div>
+
+      <div class="admin-topbar-actions">
+        <!-- Cloud Status Badge -->
+        <div class="cloud-status-badge local" id="cloudStatusBadge">
+          <i class="fas fa-database"></i> Local Storage Mode
+        </div>
+
+        <button class="btn-outline" id="openSupabaseSettingsBtn" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;">
+          <i class="fas fa-cog"></i> Supabase Setup
+        </button>
+
+        <button class="btn-primary" id="openAddDishModalBtn" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;">
+          <i class="fas fa-plus"></i> Add New Dish
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Containers -->
+    <main class="admin-content-view">
+      
+      <!-- ==========================================
+           TAB 1: DASHBOARD OVERVIEW
+           ========================================== -->
+      <section class="admin-tab-section" id="tab-dashboard">
+        <!-- KPI Metrics Grid -->
+        <div class="metrics-grid">
+          <div class="metric-card green">
+            <div class="metric-info">
+              <h4>Total Revenue</h4>
+              <div class="metric-val" id="kpiRevenue">$0.00</div>
+            </div>
+            <div class="metric-icon-wrap"><i class="fas fa-dollar-sign"></i></div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-info">
+              <h4>Total Orders</h4>
+              <div class="metric-val" id="kpiOrders">0</div>
+            </div>
+            <div class="metric-icon-wrap"><i class="fas fa-receipt"></i></div>
+          </div>
+
+          <div class="metric-card orange">
+            <div class="metric-info">
+              <h4>Active Kitchen Orders</h4>
+              <div class="metric-val" id="kpiActiveOrders">0</div>
+            </div>
+            <div class="metric-icon-wrap"><i class="fas fa-fire-burner"></i></div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-info">
+              <h4>Menu Catalog</h4>
+              <div class="metric-val" id="kpiDishes">0</div>
+            </div>
+            <div class="metric-icon-wrap"><i class="fas fa-utensils"></i></div>
+          </div>
+
+          <div class="metric-card green">
+            <div class="metric-info">
+              <h4>Table Reservations</h4>
+              <div class="metric-val" id="kpiBookings">0</div>
+            </div>
+            <div class="metric-icon-wrap"><i class="fas fa-chair"></i></div>
+          </div>
+        </div>
+
+        <!-- Recent Incoming Orders Panel -->
+        <div class="admin-panel-card">
+          <div class="panel-card-header">
+            <h3><i class="fas fa-bell-concierge text-gold"></i> Live Incoming Orders Feed</h3>
+            <button class="btn-outline" style="padding: 0.35rem 0.8rem; font-size: 0.8rem;" onclick="document.querySelector('[data-tab=\'orders\']').click()">
+              View All Orders
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Order Code</th>
+                  <th>Customer</th>
+                  <th>Type & Address</th>
+                  <th>Ordered Items</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="recentOrdersTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 2: LIVE ORDERS MANAGEMENT
+           ========================================== -->
+      <section class="admin-tab-section" id="tab-orders" style="display: none;">
+        <div class="admin-panel-card">
+          <div class="panel-card-header">
+            <h3><i class="fas fa-receipt text-gold"></i> All Food Orders</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Order Code</th>
+                  <th>Customer</th>
+                  <th>Type & Address</th>
+                  <th>Ordered Items</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="allOrdersTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 3: MENU ITEMS (CRUD)
+           ========================================== -->
+      <section class="admin-tab-section" id="tab-menu" style="display: none;">
+        <div class="admin-panel-card">
+          <div class="panel-card-header">
+            <h3><i class="fas fa-utensils text-gold"></i> Menu Catalog Management</h3>
+            <button class="btn-primary" style="padding: 0.45rem 1rem; font-size: 0.85rem;" onclick="window.admin.openAddDishModal ? window.admin.openAddDishModal() : document.getElementById('dishModal').classList.add('open')">
+              <i class="fas fa-plus"></i> Add New Dish
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Image</th>
+                  <th>Dish Name & Recipe</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>In Stock</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="menuTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 4: TABLE RESERVATIONS
+           ========================================== -->
+      <section class="admin-tab-section" id="tab-reservations" style="display: none;">
+        <div class="admin-panel-card">
+          <div class="panel-card-header">
+            <h3><i class="fas fa-calendar-check text-gold"></i> VIP Table Bookings</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Guest Name</th>
+                  <th>Party</th>
+                  <th>Date & Time</th>
+                  <th>Table Zone</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="reservationsTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 5: DINER REVIEWS
+           ========================================== -->
+      <section class="admin-tab-section" id="tab-reviews" style="display: none;">
+        <div class="admin-panel-card">
+          <div class="panel-card-header">
+            <h3><i class="fas fa-star text-gold"></i> Diner Feedback & Reviews</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Rating</th>
+                  <th>Feedback Comment</th>
+                  <th>Dish Sampled</th>
+                  <th>Moderation</th>
+                </tr>
+              </thead>
+              <tbody id="reviewsTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 6: SUPABASE SETTINGS & SCHEMA
+           ========================================== -->
+      <section class="admin-tab-section" id="tab-settings" style="display: none;">
+        <div class="admin-panel-card">
+          <div class="panel-card-header">
+            <h3><i class="fas fa-database text-gold"></i> Supabase Cloud Integration</h3>
+          </div>
+          <div style="padding: 2rem; max-width: 800px;">
+            <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 1.5rem; line-height: 1.6;">
+              Connect your MS Restaurant website directly to your free Supabase PostgreSQL database. Paste your Supabase Project URL and Anon Public Key below.
+            </p>
+
+            <form id="supabaseConfigForm" style="display: flex; flex-direction: column; gap: 1.2rem; margin-bottom: 2rem;">
+              <div class="form-group">
+                <label>Supabase Project URL (e.g. https://xyzcompany.supabase.co)</label>
+                <input type="url" id="supabaseUrlInput" class="form-control" placeholder="https://your-project.supabase.co">
+              </div>
+              <div class="form-group">
+                <label>Supabase Anon Public API Key</label>
+                <input type="password" id="supabaseKeyInput" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+              </div>
+
+              <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                <button type="submit" class="btn-primary">
+                  <i class="fas fa-plug"></i> Save & Connect Supabase
+                </button>
+                <button type="button" class="btn-outline" id="seedDatabaseBtn">
+                  <i class="fas fa-cloud-upload-alt"></i> Seed 20+ Dishes to Supabase
+                </button>
+              </div>
+            </form>
+
+            <!-- Quick SQL Instructions -->
+            <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
+              <h4 style="font-size: 1.05rem; margin-bottom: 0.6rem; color: #fff;">Need to create tables in Supabase?</h4>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                Copy our prepared <code style="color: var(--gold-primary);">schema.sql</code> and paste it into the <strong>SQL Editor</strong> on your Supabase dashboard:
+              </p>
+              <a href="schema.sql" download class="btn-outline" style="font-size: 0.82rem; padding: 0.4rem 0.8rem;">
+                <i class="fas fa-download"></i> Download schema.sql
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==============================================================================
+       MODALS: ADD/EDIT DISH
+       ============================================================================== -->
+  <div class="modal-overlay" id="dishModal">
+    <div class="modal-content" style="max-width: 680px; padding: 2rem;">
+      <button class="modal-close-btn"><i class="fas fa-times"></i></button>
+      <h3 id="dishModalTitle" style="font-size: 1.35rem; margin-bottom: 1.5rem;">Add New Gourmet Dish</h3>
+
+      <form id="dishForm" style="display: flex; flex-direction: column; gap: 1rem;">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Dish Name *</label>
+            <input type="text" id="dishName" class="form-control" placeholder="e.g. Royal Truffle Lamb Shank" required>
+          </div>
+          <div class="form-group">
+            <label>Category *</label>
+            <select id="dishCategory" class="form-control" required>
+              <option value="starters">Royal Starters</option>
+              <option value="grills">Grills & Steaks</option>
+              <option value="biryani">Biryani & Karahi</option>
+              <option value="fastfood">Burgers & Pizzas</option>
+              <option value="pastas">Artisan Pastas</option>
+              <option value="desserts">Euphoric Desserts</option>
+              <option value="drinks">Craft Elixirs</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Price ($) *</label>
+            <input type="number" step="0.01" id="dishPrice" class="form-control" placeholder="24.99" required>
+          </div>
+          <div class="form-group">
+            <label>Original Strike-Through Price ($)</label>
+            <input type="number" step="0.01" id="dishOriginalPrice" class="form-control" placeholder="29.99">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>High-Res Image URL *</label>
+          <input type="url" id="dishImage" class="form-control" placeholder="https://images.unsplash.com/photo-..." required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Dietary Type</label>
+            <select id="dishDietary" class="form-control">
+              <option value="halal">100% Halal</option>
+              <option value="veg">Vegetarian</option>
+              <option value="vegan">Vegan</option>
+              <option value="non-veg">Non-Vegetarian</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Spicy Level</label>
+            <select id="dishSpicy" class="form-control">
+              <option value="0">Mild / None</option>
+              <option value="1">Medium 🌶️</option>
+              <option value="2">Spicy 🌶️🌶️</option>
+              <option value="3">Extra Hot 🌶️🌶️🌶️</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Prep Time</label>
+            <input type="text" id="dishPrepTime" class="form-control" placeholder="15-20 min">
+          </div>
+          <div class="form-group">
+            <label>Promo Badge Tag (Optional)</label>
+            <input type="text" id="dishBadge" class="form-control" placeholder="e.g. Bestseller, Chef Special, 20% OFF">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="dishDesc" class="form-control" rows="2" placeholder="Rich appetizing description of the flavor profile..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Ingredients List</label>
+          <input type="text" id="dishIngredients" class="form-control" placeholder="e.g. Australian Lamb, Saffron, Black Truffle, Rosemary">
+        </div>
+
+        <button type="submit" class="btn-primary" style="justify-content: center; padding: 0.85rem; margin-top: 0.5rem;">
+          <i class="fas fa-save"></i> Save Dish to Catalog
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==============================================================================
+       MODALS: ORDER DETAILS & KOT
+       ============================================================================== -->
+  <div class="modal-overlay" id="orderDetailsModal">
+    <div class="modal-content" style="max-width: 620px; padding: 2rem;">
+      <button class="modal-close-btn"><i class="fas fa-times"></i></button>
+      <div id="orderDetailsBody">
+        <!-- Dynamically rendered -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==============================================================================
+       MODALS: SUPABASE CONFIGURATION POPUP
+       ============================================================================== -->
+  <div class="modal-overlay" id="supabaseSettingsModal">
+    <div class="modal-content" style="max-width: 580px; padding: 2rem;">
+      <button class="modal-close-btn"><i class="fas fa-times"></i></button>
+      <h3 style="font-size: 1.35rem; margin-bottom: 0.5rem;"><i class="fas fa-database text-gold"></i> Connect Supabase Cloud</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        Enter your project API keys from your Supabase dashboard (Settings -> API).
+      </p>
+
+      <!-- Re-use Supabase form logic in admin.js -->
+      <div style="display: flex; flex-direction: column; gap: 1rem;">
+        <p style="font-size: 0.85rem; color: var(--text-secondary);">
+          You can also navigate to the <strong>Supabase Settings</strong> tab in the sidebar for full controls and database seeding.
+        </p>
+        <button class="btn-primary" onclick="document.getElementById('supabaseSettingsModal').classList.remove('open'); document.querySelector('[data-tab=\'settings\']').click();">
+          Open Settings Tab
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==============================================================================
+       SCRIPTS & DATA SERVICES
+       ============================================================================== -->
+  <!-- Supabase JS Client v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Application Modules -->
+  <script src="js/menu-data.js"></script>
+  <script src="js/sound-effects.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/admin.js"></script>
+
+</body>
+</html>
